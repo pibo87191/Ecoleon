@@ -1,3 +1,5 @@
+const API_CLIMA_URL = 'https://api.open-meteo.com/v1/forecast?latitude=21.1236&longitude=-101.6822&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&timezone=America%2FMexico_City';
+
 function inicializarDatos() {
   if (!localStorage.getItem('ecoleon_usuarios')) {
     const usuariosIniciales = [
@@ -59,12 +61,12 @@ function guardarUsuarios(lista) {
 }
 
 function obtenerSesion() {
-  const sesion = localStorage.getItem('ecoleon_sesion');
+  const sesion = sessionStorage.getItem('ecoleon_sesion');
   return sesion ? JSON.parse(sesion) : null;
 }
 
 function cerrarSesion() {
-  localStorage.removeItem('ecoleon_sesion');
+  sessionStorage.removeItem('ecoleon_sesion');
   window.location.href = '../vistas/login.html';
 }
 
@@ -120,7 +122,7 @@ function iniciarSesion(usuario, password) {
     rol: encontrado.rol
   };
 
-  localStorage.setItem('ecoleon_sesion', JSON.stringify(sesionActiva));
+  sessionStorage.setItem('ecoleon_sesion', JSON.stringify(sesionActiva));
   return true;
 }
 
@@ -158,7 +160,7 @@ function cambiarRolUsuario(nombreUsuario, nuevoRol) {
 
   if (sesion && sesion.usuario === nombreUsuario) {
     sesion.rol = nuevoRol;
-    localStorage.setItem('ecoleon_sesion', JSON.stringify(sesion));
+    sessionStorage.setItem('ecoleon_sesion', JSON.stringify(sesion));
     window.location.reload();
     return;
   }
@@ -353,6 +355,52 @@ function cargarTablaConsumos() {
   });
 }
 
+async function consultarApiClima() {
+  const contenedor = document.getElementById('clima-datos');
+  const estado = document.getElementById('clima-estado');
+  if (!contenedor || !estado) return;
+
+  estado.textContent = 'Consultando API JSON de Open-Meteo...';
+  contenedor.innerHTML = '';
+
+  try {
+    const respuesta = await fetch(API_CLIMA_URL);
+    if (!respuesta.ok) {
+      throw new Error('Error HTTP: ' + respuesta.status);
+    }
+
+    const data = await respuesta.json();
+    const actual = data.current;
+
+    const recomendacion = actual.precipitation > 0
+      ? 'Precipitación activa: se recomienda activar captación pluvial y suspender riego.'
+      : 'Sin lluvia registrada: mantener monitoreo de presión y riego controlado.';
+
+    estado.innerHTML = `<span class="badge badge-success">JSON Conectado</span> Última lectura: ${actual.time.replace('T', ' ')} hrs — ${recomendacion}`;
+
+    contenedor.innerHTML = `
+      <div class="sub-form">
+        <h4>Temperatura Actual</h4>
+        <p style="font-size: 1.4rem; font-weight: 800; color: var(--primary-color);">${actual.temperature_2m} °C</p>
+      </div>
+      <div class="sub-form">
+        <h4>Humedad Relativa</h4>
+        <p style="font-size: 1.4rem; font-weight: 800; color: var(--secondary-color);">${actual.relative_humidity_2m} %</p>
+      </div>
+      <div class="sub-form">
+        <h4>Precipitación</h4>
+        <p style="font-size: 1.4rem; font-weight: 800; color: var(--text-dark);">${actual.precipitation} mm</p>
+      </div>
+      <div class="sub-form">
+        <h4>Velocidad del Viento</h4>
+        <p style="font-size: 1.4rem; font-weight: 800; color: var(--text-dark);">${actual.wind_speed_10m} km/h</p>
+      </div>
+    `;
+  } catch (error) {
+    estado.innerHTML = `<span class="badge badge-danger">Error de conexión</span> No se pudo obtener el JSON de la API: ${error.message}`;
+  }
+}
+
 function cargarDashboard(sesion) {
   const saludo = document.getElementById('saludo-usuario');
   if (!saludo) return;
@@ -399,6 +447,8 @@ function cargarDashboard(sesion) {
     document.getElementById('panel-admin').classList.remove('hidden');
     renderizarTablaUsuarios();
   }
+
+  consultarApiClima();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -411,6 +461,11 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       cerrarSesion();
     });
+  }
+
+  const btnActualizarClima = document.getElementById('btn-actualizar-clima');
+  if (btnActualizarClima) {
+    btnActualizarClima.addEventListener('click', consultarApiClima);
   }
 
   const formRegistro = document.getElementById('form-registro');

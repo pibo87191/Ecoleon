@@ -53,6 +53,17 @@
       </article>
     </div>
 
+    <section class="section-block">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+          <h3>Monitoreo Hidrometeorológico en Tiempo Real (León, Gto.)</h3>
+          <button type="button" id="btn-actualizar-clima" class="btn btn-secondary btn-sm">Actualizar API</button>
+        </div>
+        <p id="clima-estado" style="margin-bottom: 1rem;">Consultando datos de la API...</p>
+        <div id="clima-datos" class="grid-container" style="margin-top: 0;"></div>
+      </div>
+    </section>
+
     <section id="panel-usuario" class="card section-block hidden">
       <h3>Acciones Rápidas de Ciudadano</h3>
       <p style="margin-bottom: 1.25rem;">Como usuario ciudadano puedes reportar incidencias de agua en tu colonia y consultar el historial de consumo y seguimiento de folios.</p>
